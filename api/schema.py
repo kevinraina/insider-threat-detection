@@ -1,0 +1,30 @@
+from pydantic import BaseModel
+
+class InsiderInput(BaseModel):
+    department: str
+    role_level: int
+    tenure_months: int
+    remote_worker: int
+    performance_score: float
+    prior_warnings: int
+    login_count: int
+    after_hours_login_ratio: float
+    weekend_login: int
+    failed_login_attempts: int
+    new_device_login: int
+    new_location_login: int
+    files_accessed: int
+    sensitive_files_accessed: int
+    bulk_download_mb: float
+    usb_usage: int
+    cloud_upload_mb: float
+    unusual_file_time: int
+    emails_sent: int
+    external_emails: int
+    attachment_count: int
+    large_attachment_flag: int
+    new_external_contact: int
+    login_deviation_score: float
+    file_access_deviation_score: float
+    email_deviation_score: float
+    risk_score_rolling_7d: float

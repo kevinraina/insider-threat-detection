@@ -1,0 +1,14 @@
+2026-03-01 16:36:07,112 | INFO | InsiderThreatPipeline | Pipeline Started
+2026-03-01 16:36:07,119 | INFO | InsiderThreatPipeline | Starting Data Ingestion
+2026-03-01 16:36:07,233 | INFO | InsiderThreatPipeline | Dataset loaded with shape: (30000, 29)
+2026-03-01 16:36:07,646 | INFO | InsiderThreatPipeline | Data split completed
+2026-03-01 16:36:07,649 | INFO | InsiderThreatPipeline | Starting Data Validation
+2026-03-01 16:36:07,652 | INFO | InsiderThreatPipeline | Data Validation Successful
+2026-03-01 16:36:07,653 | INFO | InsiderThreatPipeline | Building Preprocessing Pipeline
+2026-03-01 16:36:07,701 | INFO | InsiderThreatPipeline | Starting Model Training
+2026-03-01 16:36:07,704 | INFO | InsiderThreatPipeline | Training logistic_regression
+2026-03-01 16:36:07,763 | INFO | InsiderThreatPipeline | logistic_regression F1 Score: 0.4977698483496878
+2026-03-01 16:36:07,789 | INFO | InsiderThreatPipeline | Training random_forest
+2026-03-01 16:36:17,167 | INFO | InsiderThreatPipeline | random_forest F1 Score: 0.35406698564593303
+2026-03-01 16:36:17,190 | INFO | InsiderThreatPipeline | Training xgboost
+2026-03-01 16:36:19,881 | INFO | InsiderThreatPipeline | xgboost F1 Score: 0.7713310580204779

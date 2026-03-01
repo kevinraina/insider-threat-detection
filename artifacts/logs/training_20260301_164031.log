@@ -1,0 +1,49 @@
+2026-03-01 16:40:31,698 | INFO | InsiderThreatPipeline | Pipeline Started
+2026-03-01 16:40:31,702 | INFO | InsiderThreatPipeline | Starting Data Ingestion
+2026-03-01 16:40:31,799 | INFO | InsiderThreatPipeline | Dataset loaded with shape: (30000, 29)
+2026-03-01 16:40:32,225 | INFO | InsiderThreatPipeline | Data split completed
+2026-03-01 16:40:32,227 | INFO | InsiderThreatPipeline | Starting Data Validation
+2026-03-01 16:40:32,231 | INFO | InsiderThreatPipeline | Data Validation Successful
+2026-03-01 16:40:32,231 | INFO | InsiderThreatPipeline | Building Preprocessing Pipeline
+2026-03-01 16:40:32,276 | INFO | InsiderThreatPipeline | Starting Model Training
+2026-03-01 16:40:32,278 | INFO | InsiderThreatPipeline | Training logistic_regression
+2026-03-01 16:40:32,361 | INFO | InsiderThreatPipeline | logistic_regression F1 Score: 0.4977698483496878
+2026-03-01 16:40:32,361 | INFO | InsiderThreatPipeline | 
+logistic_regression Classification Report:
+              precision    recall  f1-score   support
+
+           0       0.97      0.81      0.88      5312
+           1       0.36      0.81      0.50       688
+
+    accuracy                           0.81      6000
+   macro avg       0.66      0.81      0.69      6000
+weighted avg       0.90      0.81      0.84      6000
+
+2026-03-01 16:40:32,362 | INFO | InsiderThreatPipeline | Training random_forest
+2026-03-01 16:40:42,037 | INFO | InsiderThreatPipeline | random_forest F1 Score: 0.5942857142857143
+2026-03-01 16:40:42,038 | INFO | InsiderThreatPipeline | 
+random_forest Classification Report:
+              precision    recall  f1-score   support
+
+           0       0.94      0.97      0.95      5312
+           1       0.68      0.53      0.59       688
+
+    accuracy                           0.92      6000
+   macro avg       0.81      0.75      0.77      6000
+weighted avg       0.91      0.92      0.91      6000
+
+2026-03-01 16:40:42,039 | INFO | InsiderThreatPipeline | Training xgboost
+2026-03-01 16:40:44,657 | INFO | InsiderThreatPipeline | xgboost F1 Score: 0.7979604843849586
+2026-03-01 16:40:44,657 | INFO | InsiderThreatPipeline | 
+xgboost Classification Report:
+              precision    recall  f1-score   support
+
+           0       0.99      0.95      0.97      5312
+           1       0.71      0.91      0.80       688
+
+    accuracy                           0.95      6000
+   macro avg       0.85      0.93      0.88      6000
+weighted avg       0.96      0.95      0.95      6000
+
+2026-03-01 16:40:44,674 | INFO | InsiderThreatPipeline | Best Model Selected: xgboost | F1: 0.7979604843849586
+2026-03-01 16:40:44,677 | INFO | InsiderThreatPipeline | Pipeline Completed Successfully

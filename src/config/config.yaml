@@ -1,0 +1,57 @@
+data:
+  raw_data_path: "data/raw/insider_threat_dataset_30k.csv"
+  processed_path: "data/processed"
+
+  expected_columns:
+    - employee_id
+    - department
+    - role_level
+    - tenure_months
+    - remote_worker
+    - performance_score
+    - prior_warnings
+    - login_count
+    - after_hours_login_ratio
+    - weekend_login
+    - failed_login_attempts
+    - new_device_login
+    - new_location_login
+    - files_accessed
+    - sensitive_files_accessed
+    - bulk_download_mb
+    - usb_usage
+    - cloud_upload_mb
+    - unusual_file_time
+    - emails_sent
+    - external_emails
+    - attachment_count
+    - large_attachment_flag
+    - new_external_contact
+    - login_deviation_score
+    - file_access_deviation_score
+    - email_deviation_score
+    - risk_score_rolling_7d
+    - insider_risk
+
+model:
+  test_size: 0.2
+  random_state: 42
+  scoring_metric: "f1"
+
+  algorithms:
+    logistic_regression:
+      max_iter: 1000
+      class_weight: "balanced"
+
+    random_forest:
+      n_estimators: 200
+      max_depth: 12
+      random_state: 42
+
+    xgboost:
+      n_estimators: 300
+      learning_rate: 0.05
+      max_depth: 6
+      subsample: 0.8
+      colsample_bytree: 0.8
+      eval_metric: "logloss"
