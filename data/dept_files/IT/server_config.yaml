@@ -1,0 +1,33 @@
+# TechCorp Production Server Configuration
+# Last updated: 2026-03-10 | Owner: IT Department
+
+server:
+  hostname: SRV-PROD-01
+  ip_address: 10.0.1.1
+  os: Ubuntu 22.04 LTS
+  environment: production
+
+database:
+  host: SRV-DB-02
+  port: 5432
+  name: techcorp_main
+  user: db_admin
+  password: Tc@DB#2026!secure
+
+services:
+  web:
+    port: 443
+    ssl: true
+    cert: /etc/ssl/techcorp.crt
+  api:
+    port: 8000
+    auth_secret: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+
+vpn:
+  gateway: 10.0.0.254
+  protocol: OpenVPN
+  admin_key: TECHCORP-VPN-ADM-7X9K2
+
+monitoring:
+  grafana_url: http://10.0.1.10:3000
+  alert_email: it-alerts@techcorp.internal

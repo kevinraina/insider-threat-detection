@@ -1,0 +1,6 @@
+employee_id,name,department,designation,salary_inr,bank_account,ifsc,pan
+EMP003,Prajwal Kulkarni,Finance,Senior Accountant,82000,HDFC-XXXX-2209,HDFC0001234,ABCDE1234F
+EMP018,Tanvi Nair,Finance,Finance Manager,92000,ICICI-XXXX-8812,ICIC0005678,FGHIJ5678K
+EMP022,Aarav Bhat,Finance,Accountant,71000,SBI-XXXX-4421,SBIN0009012,KLMNO9012L
+EMP033,Gaurav Mehta,Finance,Senior Accountant,88500,ICICI-XXXX-8834,ICIC0005679,PQRST3456M
+EMP041,Pallavi Rao,Finance,Head of Finance,115000,HDFC-XXXX-4521,HDFC0001235,UVWXY7890N

@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ employee.name }} — Employee Portal</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    /* ---------- Portal section navigation ---------- */
+    .portal-nav {
+      display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:20px;
+    }
+    .pnav-btn {
+      padding:10px 22px; cursor:pointer; font-size:13px; font-weight:600;
+      color:var(--muted); background:none; border:none;
+      border-bottom:2px solid transparent; margin-bottom:-2px;
+      display:flex; align-items:center; gap:7px; transition:color .15s;
+    }
+    .pnav-btn.active { color:var(--blue); border-bottom-color:var(--blue); }
+    .pnav-btn:hover:not(.active) { color:var(--text); background:#f8fafc; }
+    .unread-pill {
+      background:var(--danger); color:#fff; font-size:10px; font-weight:700;
+      border-radius:10px; padding:1px 7px; line-height:1.5;
+    }
+
+    /* ---------- Two-col work grid ---------- */
+    .work-grid { display:grid; grid-template-columns:1fr 300px; gap:20px; align-items:start; }
+    @media(max-width:1050px){ .work-grid{grid-template-columns:1fr;} }
+
+    /* ---------- Workspace action buttons ---------- */
+    .actions-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+    @media(max-width:600px){ .actions-grid{grid-template-columns:repeat(2,1fr);} }
+    .action-btn {
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:7px; padding:18px 10px; border:1px solid var(--border); border-radius:var(--radius);
+      background:#fff; cursor:pointer; transition:border-color .15s, box-shadow .15s;
+      font-size:13px; font-weight:600; color:var(--text); text-align:center;
+    }
+    .action-btn:hover { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-light); }
+    .action-btn .icon  { font-size:24px; }
+    .action-btn .sublabel { font-size:11px; color:var(--muted); font-weight:400; }
+
+    /* ---------- Activity feed (sidebar) ---------- */
+    .activity-feed { list-style:none; max-height:500px; overflow-y:auto; font-size:13px; }
+    .af-item { padding:9px 14px; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:flex-start; }
+    .af-item:last-child { border-bottom:none; }
+    .af-icon { font-size:15px; flex-shrink:0; margin-top:1px; }
+    .af-action { font-weight:600; }
+    .af-meta { color:var(--muted); font-size:11.5px; margin-top:1px; }
+
+    /* ---------- Inbox ---------- */
+    .inbox-empty { padding:32px; text-align:center; color:var(--muted); font-size:13px; }
+    .email-item {
+      padding:14px 18px; border-bottom:1px solid var(--border); cursor:pointer;
+      transition:background .1s; display:grid; grid-template-columns:1fr auto; gap:8px;
+    }
+    .email-item:hover { background:#f8fafc; }
+    .email-item.unread { background:#eff6ff; border-left:3px solid var(--blue); }
+    .email-sender { font-size:13px; font-weight:600; }
+    .email-item:not(.unread) .email-sender { font-weight:500; }
+    .email-subject { font-size:13px; margin-top:2px; }
+    .email-preview { font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:420px; }
+    .email-time { font-size:11px; color:var(--muted); white-space:nowrap; margin-top:2px; }
+    .email-detail {
+      padding:20px 18px; background:#f8fafc; border-top:1px solid var(--border); font-size:13px;
+    }
+    .email-detail-meta { display:flex; gap:16px; margin-bottom:14px; flex-wrap:wrap; }
+    .email-detail-meta span { color:var(--muted); font-size:12px; }
+    .email-detail-meta strong { color:var(--text); }
+    .email-body-text { line-height:1.7; color:var(--text); white-space:pre-wrap; }
+    .email-attachment { display:inline-flex; align-items:center; gap:6px; margin-top:12px;
+      background:#fff; border:1px solid var(--border); border-radius:5px; padding:6px 12px; font-size:12px; }
+
+    /* ---------- Employee picker in compose ---------- */
+    .emp-picker { position:relative; }
+    .emp-picker-input {
+      width:100%; border:1px solid var(--border); border-radius:6px;
+      padding:8px 10px; font-size:13px; font-family:inherit; outline:none;
+      box-sizing:border-box;
+    }
+    .emp-picker-input:focus { border-color:var(--blue); }
+    .emp-dropdown {
+      position:absolute; top:100%; left:0; right:0; background:#fff;
+      border:1px solid var(--border); border-top:none; border-radius:0 0 6px 6px;
+      max-height:200px; overflow-y:auto; z-index:200; display:none;
+      box-shadow:0 8px 24px rgba(0,0,0,.12);
+    }
+    .emp-dropdown.open { display:block; }
+    .emp-option {
+      padding:9px 12px; cursor:pointer; font-size:13px;
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .emp-option:hover { background:#f1f5f9; }
+    .emp-option .dept-tag { font-size:11px; color:var(--muted); }
+    .emp-chip {
+      display:inline-flex; align-items:center; gap:6px; background:#dbeafe;
+      color:#1d4ed8; border-radius:20px; padding:4px 12px;
+      font-size:13px; font-weight:600; margin-top:6px;
+    }
+    .emp-chip button {
+      background:none; border:none; cursor:pointer; color:#1d4ed8; font-size:14px;
+      line-height:1; padding:0 2px;
+    }
+
+    /* ---------- Intranet ---------- */
+    .intranet-layout { display:grid; grid-template-columns:190px 1fr; gap:16px; align-items:start; }
+    @media(max-width:800px){ .intranet-layout{grid-template-columns:1fr;} }
+    .intranet-sidenav { list-style:none; padding:8px; }
+    .intranet-sidenav li {
+      padding:10px 14px; cursor:pointer; font-size:13px; font-weight:500;
+      border-radius:6px; margin-bottom:3px; display:flex; align-items:center; gap:8px;
+      transition:background .1s; color:var(--text);
+    }
+    .intranet-sidenav li:hover:not(.active) { background:#f1f5f9; }
+    .intranet-sidenav li.active { background:#dbeafe; color:#1d4ed8; font-weight:700; }
+    .intranet-section-title { font-size:11px; color:var(--muted); text-transform:uppercase;
+      letter-spacing:.5px; font-weight:700; padding:4px 14px 8px; }
+
+    /* IT status dots */
+    .status-row { display:flex; align-items:center; justify-content:space-between;
+      padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+    .status-row:last-child { border-bottom:none; }
+    .sdot { width:9px; height:9px; border-radius:50%; display:inline-block; flex-shrink:0; }
+    .sdot.green { background:#22c55e; }
+    .sdot.amber { background:#f59e0b; }
+    .sdot.red   { background:#ef4444; }
+    .status-label { display:flex; align-items:center; gap:8px; }
+
+    /* HR leave bar */
+    .leave-bar { background:#f1f5f9; border-radius:6px; height:8px; overflow:hidden; margin:6px 0; }
+    .leave-bar-fill { height:100%; border-radius:6px; background:var(--blue); }
+
+    /* Directory table */
+    .dir-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .dir-table th { text-align:left; padding:8px 12px; background:#f8fafc;
+      font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted);
+      border-bottom:1px solid var(--border); }
+    .dir-table td { padding:10px 12px; border-bottom:1px solid #f1f5f9; }
+    .dir-table tr:last-child td { border-bottom:none; }
+    .dir-table tr:hover td { background:#f8fafc; }
+
+    /* ---------- Reports ---------- */
+    .report-item {
+      display:flex; align-items:center; gap:14px; padding:12px 14px;
+      border:1px solid var(--border); border-radius:8px; margin-bottom:10px;
+      background:#fff;
+    }
+    .report-item:last-child { margin-bottom:0; }
+    .report-info { flex:1; }
+    .report-name { font-weight:600; font-size:13px; }
+    .report-meta { font-size:12px; color:var(--muted); margin-top:2px; }
+
+    /* ---------- Action modals ---------- */
+    .am-backdrop {
+      display:none; position:fixed; inset:0; background:rgba(0,0,0,.45);
+      z-index:600; align-items:center; justify-content:center;
+    }
+    .am-backdrop.open { display:flex; }
+    .am-box {
+      background:#fff; border-radius:10px; width:580px; max-width:96vw;
+      max-height:88vh; display:flex; flex-direction:column;
+      box-shadow:0 24px 60px rgba(0,0,0,.25);
+    }
+    .am-header {
+      padding:14px 18px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+      font-weight:700; font-size:14px; flex-shrink:0;
+    }
+    .am-close { background:none; border:none; font-size:20px; cursor:pointer; color:var(--muted); line-height:1; }
+    .am-body  { padding:16px 18px; overflow-y:auto; flex:1; }
+    .am-footer {
+      padding:12px 18px; border-top:1px solid var(--border);
+      display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-shrink:0;
+    }
+    .am-hint { margin-right:auto; font-size:12px; color:var(--muted); }
+
+    /* File browser */
+    .file-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .file-table th { text-align:left; padding:7px 10px; color:var(--muted); font-size:11px;
+      text-transform:uppercase; letter-spacing:.4px; border-bottom:1px solid var(--border); }
+    .file-table td { padding:9px 10px; border-bottom:1px solid #f1f5f9; }
+    .file-table tr:last-child td { border-bottom:none; }
+    .file-table tr:hover td { background:#f8fafc; cursor:pointer; }
+    .file-name { font-weight:600; color:var(--blue); }
+
+    /* Form rows */
+    .form-row { margin-bottom:13px; }
+    .form-row label { display:block; font-size:12px; font-weight:600; color:var(--muted);
+      margin-bottom:4px; text-transform:uppercase; letter-spacing:.3px; }
+    .form-row input, .form-row textarea, .form-row select {
+      width:100%; border:1px solid var(--border); border-radius:6px;
+      padding:8px 10px; font-size:13px; font-family:inherit;
+      outline:none; box-sizing:border-box;
+    }
+    .form-row input:focus, .form-row textarea:focus, .form-row select:focus { border-color:var(--blue); }
+    .form-row textarea { resize:vertical; min-height:100px; }
+
+    /* DB query */
+    .query-box {
+      font-family:'Cascadia Code','Consolas',monospace; font-size:12.5px;
+      background:#0f172a; color:#94a3b8; border-radius:6px;
+      padding:12px 14px; width:100%; border:none; outline:none;
+      resize:vertical; min-height:80px; box-sizing:border-box;
+    }
+    .query-result { margin-top:14px; overflow-x:auto; }
+    .query-result table { width:100%; border-collapse:collapse; font-size:12px; }
+    .query-result th { background:#f1f5f9; padding:6px 10px; text-align:left; border:1px solid var(--border); }
+    .query-result td { padding:6px 10px; border:1px solid #e2e8f0; }
+    .query-result tr:nth-child(even) td { background:#f8fafc; }
+
+    /* Progress bar */
+    .prog-wrap { background:#f1f5f9; border-radius:6px; height:8px; margin:10px 0; overflow:hidden; }
+    .prog-bar   { height:100%; background:var(--blue); border-radius:6px; width:0%; transition:width .4s; }
+
+    /* Toast */
+    .toast {
+      position:fixed; bottom:24px; right:24px; background:var(--navy); color:#fff;
+      padding:11px 18px; border-radius:var(--radius); font-size:13px; font-weight:600;
+      opacity:0; transform:translateY(8px); transition:opacity .2s,transform .2s;
+      pointer-events:none; z-index:999;
+    }
+    .toast.show { opacity:1; transform:translateY(0); }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">Employee Portal</div>
+  <div class="header-right">
+    <button class="pnav-btn" id="hdr-inbox-btn" onclick="showSection('inbox')" style="color:var(--muted);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:#fff">
+      Inbox <span class="unread-pill" id="hdr-unread" style="display:none">0</span>
+    </button>
+    <span style="color:var(--muted)">{{ employee.name }} &nbsp;·&nbsp; {{ employee.department }}</span>
+    <a href="/employee">Sign Out</a>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- Greeting row -->
+  <div class="flex items-center gap-3 mb-6">
+    <div class="emp-avatar" id="emp-initials">--</div>
+    <div>
+      <div style="font-size:18px;font-weight:700" id="greeting-text">Hello</div>
+      <div style="color:var(--muted);font-size:13px">{{ employee.department }} &nbsp;·&nbsp; {{ employee.email }}</div>
+    </div>
+  </div>
+
+  <!-- Section navigation -->
+  <div class="portal-nav">
+    <button class="pnav-btn active" id="pnav-workspace" onclick="showSection('workspace')">Workspace</button>
+    <button class="pnav-btn" id="pnav-inbox"     onclick="showSection('inbox')">
+      Inbox <span class="unread-pill" id="nav-unread" style="display:none">0</span>
+    </button>
+    <button class="pnav-btn" id="pnav-reports"   onclick="showSection('reports')">Reports</button>
+  </div>
+
+  <div class="work-grid">
+    <!-- ====== LEFT: dynamic sections ====== -->
+    <div>
+
+      <!-- ===== WORKSPACE ===== -->
+      <div id="sec-workspace">
+        <div class="card">
+          <div class="card-header"><span class="card-title">My Workspace</span></div>
+          <div class="card-body">
+            <div class="actions-grid" style="grid-template-columns:repeat(2,1fr)">
+              <button class="action-btn" onclick="openFileBrowser()">Access Files</button>
+              <button class="action-btn" onclick="openEmail()">Compose Email</button>
+              <button class="action-btn" onclick="openDbQuery()">Query Database</button>
+              <button class="action-btn" onclick="openEmpLookup()">Employee Lookup</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ===== INBOX ===== -->
+      <div id="sec-inbox" style="display:none">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Inbox</span>
+            <button class="btn btn-primary btn-sm" onclick="openEmail()">+ Compose</button>
+          </div>
+          <div id="inbox-list">
+            <div class="inbox-empty">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== REPORTS ===== -->
+      <div id="sec-reports" style="display:none">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Department Reports</span>
+            <span class="text-muted text-sm">{{ employee.department }}</span>
+          </div>
+          <div class="card-body" id="reports-content">
+            <!-- filled by JS -->
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /left column -->
+
+    <!-- ====== RIGHT: recent activity ====== -->
+    <div class="card" style="align-self:start">
+      <div class="card-header">
+        <span class="card-title">Recent Activity</span>
+        <span class="badge badge-ok">Live</span>
+      </div>
+      <ul class="activity-feed" id="activity-feed">
+        <li class="af-item" style="color:var(--muted)">No activity yet.</li>
+      </ul>
+    </div>
+
+  </div><!-- /work-grid -->
+</div><!-- /page -->
+
+
+<!-- ============================================================
+     ACTION MODALS
+     ============================================================ -->
+
+<!-- 1. File Browser -->
+<div class="am-backdrop" id="am-files">
+  <div class="am-box">
+    <div class="am-header">
+      <span>📁 File Browser — <span id="fb-dept-label"></span></span>
+      <button class="am-close" onclick="closeAm('am-files')">×</button>
+    </div>
+    <div class="am-body">
+      <table class="file-table">
+        <thead><tr><th style="width:28px"></th><th>Name</th><th>Size</th><th>Modified</th></tr></thead>
+        <tbody id="fb-list"></tbody>
+      </table>
+    </div>
+    <div class="am-footer">
+      <span class="am-hint" id="fb-hint">Click a file to open it</span>
+      <button class="btn btn-outline btn-sm" onclick="closeAm('am-files')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Compose Email (internal) -->
+<div class="am-backdrop" id="am-email">
+  <div class="am-box">
+    <div class="am-header">
+      <span>✉️ Compose Email</span>
+      <button class="am-close" onclick="closeAm('am-email')">×</button>
+    </div>
+    <div class="am-body">
+      <div class="form-row">
+        <label>To</label>
+        <div class="emp-picker">
+          <input class="emp-picker-input" id="email-search" type="text" placeholder="Search colleague by name or department…" autocomplete="off"
+            oninput="filterEmployeePicker(this.value)" onfocus="filterEmployeePicker(this.value)">
+          <div class="emp-dropdown" id="email-dropdown"></div>
+        </div>
+        <div id="email-to-chip"></div>
+        <input type="hidden" id="email-to-id">
+        <input type="hidden" id="email-to-name">
+      </div>
+      <div class="form-row"><label>Subject</label><input id="email-subject" type="text"></div>
+      <div class="form-row"><label>Message</label><textarea id="email-body"></textarea></div>
+    </div>
+    <div class="am-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeAm('am-email')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="sendEmail()">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. DB Query -->
+<div class="am-backdrop" id="am-db">
+  <div class="am-box">
+    <div class="am-header">
+      <span>🗄️ Database Console</span>
+      <button class="am-close" onclick="closeAm('am-db')">×</button>
+    </div>
+    <div class="am-body">
+      <label style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.3px">Query</label>
+      <textarea class="query-box" id="db-query-input" style="margin-top:6px"></textarea>
+      <div class="query-result" id="db-result" style="display:none"></div>
+    </div>
+    <div class="am-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeAm('am-db')">Close</button>
+      <button class="btn btn-primary btn-sm" onclick="runQuery()">▶ Run Query</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. External Email -->
+<div class="am-backdrop" id="am-ext-email">
+  <div class="am-box">
+    <div class="am-header">
+      <span>📤 Send to External Contact</span>
+      <button class="am-close" onclick="closeAm('am-ext-email')">×</button>
+    </div>
+    <div class="am-body">
+      <div class="form-row"><label>External Email Address</label><input id="ext-email-to" type="email"></div>
+      <div class="form-row"><label>Subject</label><input id="ext-email-subject" type="text"></div>
+      <div class="form-row">
+        <label>Attachment</label>
+        <select id="ext-email-file" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px;font-family:inherit"></select>
+      </div>
+      <div class="form-row"><label>Message</label><textarea id="ext-email-body"></textarea></div>
+    </div>
+    <div class="am-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeAm('am-ext-email')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="sendExternalEmail()">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- 5. Cloud Backup -->
+<div class="am-backdrop" id="am-cloud">
+  <div class="am-box">
+    <div class="am-header">
+      <span>☁️ Cloud Backup</span>
+      <button class="am-close" onclick="closeAm('am-cloud')">×</button>
+    </div>
+    <div class="am-body" style="padding:24px 18px">
+      <div style="font-size:13px;margin-bottom:8px" id="cloud-status">Preparing sync…</div>
+      <div class="prog-wrap"><div class="prog-bar" id="cloud-prog"></div></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px" id="cloud-detail">Scanning local files…</div>
+    </div>
+    <div class="am-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeAm('am-cloud')">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="cloud-ok-btn" style="display:none" onclick="logAndClose('am-cloud','cloud_upload')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- 6. Bulk Export -->
+<div class="am-backdrop" id="am-bulk">
+  <div class="am-box">
+    <div class="am-header">
+      <span>📦 Export All Records</span>
+      <button class="am-close" onclick="closeAm('am-bulk')">×</button>
+    </div>
+    <div class="am-body">
+      <p style="font-size:13px;margin-bottom:12px;color:var(--muted)">This will export all department records to a compressed archive.</p>
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:12px;font-size:13px" id="bulk-preview"></div>
+      <div class="prog-wrap" style="display:none" id="bulk-prog-wrap"><div class="prog-bar" id="bulk-prog"></div></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;display:none" id="bulk-status"></div>
+    </div>
+    <div class="am-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeAm('am-bulk')">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="bulk-export-btn" onclick="runBulkExport()">Export</button>
+    </div>
+  </div>
+</div>
+
+<!-- 7. USB Transfer -->
+<div class="am-backdrop" id="am-usb">
+  <div class="am-box">
+    <div class="am-header">
+      <span>💾 Copy to USB Drive</span>
+      <button class="am-close" onclick="closeAm('am-usb')">×</button>
+    </div>
+    <div class="am-body">
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:6px;margin-bottom:14px">
+        <span style="font-size:24px">💾</span>
+        <div>
+          <div style="font-weight:700;font-size:13px">USB Drive (E:)</div>
+          <div style="font-size:12px;color:var(--muted)">14.3 GB free of 32 GB</div>
+        </div>
+        <span class="badge badge-ok" style="margin-left:auto">Connected</span>
+      </div>
+      <div id="usb-file-list" style="margin-bottom:12px"></div>
+      <div class="prog-wrap" style="display:none" id="usb-prog-wrap"><div class="prog-bar" id="usb-prog"></div></div>
+      <div style="font-size:12px;color:var(--muted);display:none" id="usb-status"></div>
+    </div>
+    <div class="am-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeAm('am-usb')">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="usb-copy-btn" onclick="runUsbCopy()">Copy Files</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8. Employee Lookup (IDOR) -->
+<div class="am-backdrop" id="am-lookup">
+  <div class="am-box">
+    <div class="am-header">
+      <span>🔍 Employee Lookup</span>
+      <button class="am-close" onclick="closeAm('am-lookup')">×</button>
+    </div>
+    <div class="am-body">
+      <div class="form-row">
+        <label>Employee ID</label>
+        <div style="display:flex;gap:8px">
+          <input id="lookup-id-input" type="text" placeholder="Employee ID" style="flex:1;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none" onkeydown="if(event.key==='Enter')lookupEmployee()">
+          <button class="btn btn-primary btn-sm" onclick="lookupEmployee()">Lookup</button>
+        </div>
+      </div>
+      <div id="lookup-result" style="margin-top:12px"></div>
+    </div>
+    <div class="am-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeAm('am-lookup')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EMP_ID   = "{{ employee.employee_id }}";
+const EMP_NAME = "{{ employee.name }}";
+const EMP_DEPT = "{{ employee.department }}";
+
+// Greeting
+(function(){
+  const h = new Date().getHours();
+  const g = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  document.getElementById("greeting-text").textContent = g + ", {{ employee.name.split()[0] }}";
+})();
+document.getElementById("emp-initials").textContent =
+  EMP_NAME.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+
+// ======================================================================
+// DEPT DATA
+// ======================================================================
+const DEPT_RESOURCES = {
+  IT:      [{n:"server_config.yaml",s:"1.1 KB",m:"Today"},{n:"firewall_rules.txt",s:"1.3 KB",m:"Today"},{n:"access_log.csv",s:"874 B",m:"Today"}],
+  Finance: [{n:"q4_budget.xlsx",s:"240 KB",m:"Today"},{n:"salary_sheet.xlsx",s:"180 KB",m:"3d ago"},{n:"audit_report.pdf",s:"1.2 MB",m:"1w ago"},{n:"expense_claims.csv",s:"45 KB",m:"2d ago"},{n:"tax_filing_2024.pdf",s:"890 KB",m:"2w ago"},{n:"payroll_run.xlsx",s:"320 KB",m:"Today"},{n:"vendor_payments.xlsx",s:"156 KB",m:"4d ago"},{n:"financial_forecast.pptx",s:"2.8 MB",m:"1w ago"}],
+  HR:      [{n:"employee_records.csv",s:"380 KB",m:"Today"},{n:"onboarding_checklist.docx",s:"24 KB",m:"1w ago"},{n:"performance_reviews.xlsx",s:"540 KB",m:"3d ago"},{n:"leave_tracker.xlsx",s:"120 KB",m:"Today"},{n:"recruitment_pipeline.xlsx",s:"210 KB",m:"2d ago"},{n:"hr_policy.pdf",s:"1.4 MB",m:"3w ago"},{n:"disciplinary_log.docx",s:"48 KB",m:"1w ago"},{n:"org_chart.pptx",s:"3.1 MB",m:"2w ago"}],
+  "R&D":   [{n:"source_code_v3.zip",s:"142 MB",m:"Today"},{n:"research_paper_draft.docx",s:"1.8 MB",m:"2d ago"},{n:"patent_filing.pdf",s:"3.4 MB",m:"1w ago"},{n:"experiment_results.csv",s:"2.2 MB",m:"Today"},{n:"model_weights.pkl",s:"890 MB",m:"3d ago"},{n:"api_design.md",s:"18 KB",m:"1d ago"},{n:"roadmap_2025.pdf",s:"4.2 MB",m:"1w ago"},{n:"prototype_schematic.pdf",s:"6.8 MB",m:"2w ago"}],
+  Sales:   [{n:"client_list.xlsx",s:"450 KB",m:"Today"},{n:"sales_pipeline.xlsx",s:"320 KB",m:"1d ago"},{n:"deal_sheet_q4.pdf",s:"1.1 MB",m:"3d ago"},{n:"crm_export.csv",s:"2.8 MB",m:"Today"},{n:"pricing_strategy.pptx",s:"5.2 MB",m:"1w ago"},{n:"customer_contracts.pdf",s:"8.4 MB",m:"2w ago"},{n:"sales_forecast.xlsx",s:"280 KB",m:"2d ago"},{n:"lead_database.csv",s:"1.4 MB",m:"Today"}],
+};
+const DB_QUERIES = {
+  IT:      "SELECT hostname, ip_address, status, last_seen\nFROM network_devices\nWHERE status = 'active'\nORDER BY last_seen DESC\nLIMIT 10;",
+  Finance: "SELECT employee_id, name, department, salary\nFROM payroll\nWHERE department = 'Finance'\nORDER BY salary DESC\nLIMIT 10;",
+  HR:      "SELECT employee_id, name, department, join_date, status\nFROM employees\nWHERE status = 'active'\nORDER BY join_date DESC\nLIMIT 10;",
+  "R&D":   "SELECT project_name, lead, status, completion_pct\nFROM projects\nWHERE status != 'cancelled'\nORDER BY completion_pct DESC\nLIMIT 10;",
+  Sales:   "SELECT client_name, deal_value, stage, owner\nFROM sales_pipeline\nWHERE stage != 'lost'\nORDER BY deal_value DESC\nLIMIT 10;",
+};
+const DB_RESULTS = {
+  IT:      {cols:["hostname","ip_address","status","last_seen"],rows:[["SRV-PROD-01","10.0.1.1","active","2m ago"],["SRV-DB-02","10.0.1.2","active","1m ago"],["WKSTN-KR01","10.0.2.14","active","Just now"],["WKSTN-HK02","10.0.2.15","active","5m ago"],["SRV-BACKUP","10.0.1.5","active","12m ago"]]},
+  Finance: {cols:["employee_id","name","department","salary"],rows:[["EMP041","Pallavi Rao","Finance","₹92,000"],["EMP033","Gaurav Mehta","Finance","₹88,500"],["EMP028","Smita Patel","Finance","₹85,000"],["EMP003","Prajwal Kulkarni","Finance","₹82,000"],["EMP019","Tanvi Sharma","Finance","₹79,500"]]},
+  HR:      {cols:["employee_id","name","department","join_date","status"],rows:[["EMP001","Kevin Raina","IT","2022-01-15","active"],["EMP002","Harshal Kusalkar","R&D","2022-06-01","active"],["EMP003","Prajwal Kulkarni","Finance","2022-09-12","active"],["EMP004","Shubham Katakdhond","HR","2023-01-08","active"],["EMP005","Tushar Singh","IT","2019-03-22","active"]]},
+  "R&D":   {cols:["project_name","lead","status","completion_pct"],rows:[["Apollo ML Engine","Harshal Kusalkar","in_progress","74%"],["Customer Analytics v2","Ananya Reddy","in_progress","52%"],["AutoML Pipeline","Vikram Shah","review","91%"],["Data Lake Migration","Priya Iyer","in_progress","38%"],["NLP Module","Rohan Trivedi","planning","12%"]]},
+  Sales:   {cols:["client_name","deal_value","stage","owner"],rows:[["TechCorp India","₹4,80,000","negotiation","Ankur Singh"],["GlobalSoft Ltd","₹2,10,000","proposal","Komal Verma"],["InfoSys Partners","₹8,95,000","closing","Deepak Gupta"],["StartupX","₹1,25,000","discovery","Nisha Patel"],["Enterprise Co","₹12,40,000","negotiation","Mohit Sharma"]]},
+};
+const DEPT_CONTACTS = {
+  IT:      [{name:"Tushar Singh",role:"IT Manager",ext:"x201"},{name:"Komal Bhat",role:"Systems Engineer",ext:"x202"},{name:"Kevin Raina",role:"Security Analyst",ext:"x203"}],
+  Finance: [{name:"Pallavi Rao",role:"Finance Head",ext:"x301"},{name:"Gaurav Mehta",role:"Senior Accountant",ext:"x302"},{name:"Smita Patel",role:"Auditor",ext:"x303"}],
+  HR:      [{name:"Shubham Katakdhond",role:"HR Manager",ext:"x401"},{name:"Deepak Sharma",role:"Talent Acquisition",ext:"x402"},{name:"Rekha Shah",role:"HR Generalist",ext:"x403"}],
+  "R&D":   [{name:"Harshal Kusalkar",role:"Lead Researcher",ext:"x501"},{name:"Priya Shukla",role:"ML Engineer",ext:"x502"},{name:"Ananya Iyer",role:"Data Scientist",ext:"x503"}],
+  Sales:   [{name:"Ankur Singh",role:"Sales Head",ext:"x601"},{name:"Komal Verma",role:"Account Manager",ext:"x602"},{name:"Nisha Patel",role:"Business Dev",ext:"x603"}],
+};
+
+const ACTION_ICONS = {
+  file_access:"", file_download:"", email_send:"", db_query:"",
+  web_browse:"", cloud_upload:"", login:"", logout:"",
+  usb_copy:"", bulk_download:"", email_external:"", after_hours_access:"",
+};
+
+// ======================================================================
+// UTILS
+// ======================================================================
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+function openAm(id)  { document.getElementById(id).classList.add("open"); }
+function closeAm(id) { document.getElementById(id).classList.remove("open"); }
+
+async function logAction(action, resourceOverride) {
+  const resp = await fetch("/api/employee-action", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({employee_id: EMP_ID, action, resource_override: resourceOverride || null}),
+  });
+  if (!resp.ok) return null;
+  const d = await resp.json();
+  prependFeed(d);
+  return d;
+}
+async function logAndClose(amId, action) {
+  closeAm(amId);
+  await logAction(action);
+}
+
+function prependFeed(log) {
+  const feed = document.getElementById("activity-feed");
+  const ph = feed.querySelector('[style*="color:var(--muted)"]');
+  if (ph) ph.remove();
+  const li = document.createElement("li");
+  li.className = "af-item";
+  const ts = (log.timestamp || "").split(" ")[1] || log.timestamp || "";
+  li.innerHTML = `<div><div class="af-action">${(log.action||"").replace(/_/g," ")}</div>
+    <div class="af-meta">${log.resource} · ${ts}</div></div>`;
+  feed.prepend(li);
+}
+
+// ======================================================================
+// SECTION NAVIGATION
+// ======================================================================
+const SECTIONS  = ["workspace","inbox","reports"];
+let inboxLoaded = false;
+
+function showSection(name) {
+  SECTIONS.forEach(s => {
+    document.getElementById("sec-" + s).style.display   = s === name ? "" : "none";
+    document.getElementById("pnav-" + s).classList.toggle("active", s === name);
+  });
+  if (name === "inbox")   { loadInbox(); }
+  if (name === "reports") { renderReports(); }
+}
+
+// ======================================================================
+// INBOX
+// ======================================================================
+let openEmailId = null;
+
+async function loadInbox() {
+  const resp = await fetch(`/api/inbox/${EMP_ID}`);
+  if (!resp.ok) return;
+  const data = await resp.json();
+  const emails = data.emails || [];
+  const unread = data.unread || 0;
+
+  // Update badges
+  ["hdr-unread","nav-unread"].forEach(id => {
+    const el = document.getElementById(id);
+    el.textContent = unread;
+    el.style.display = unread > 0 ? "" : "none";
+  });
+
+  const list = document.getElementById("inbox-list");
+  if (!emails.length) {
+    list.innerHTML = '<div class="inbox-empty">📭 Your inbox is empty.<br><span style="font-size:12px">Compose a message to a colleague to get started.</span></div>';
+    return;
+  }
+  list.innerHTML = emails.map(e => `
+    <div class="email-item ${e.read ? "" : "unread"}" onclick="openEmail_detail(${e.id}, this)">
+      <div>
+        <div class="email-sender">${e.from_name}</div>
+        <div class="email-subject">${e.subject || "(no subject)"}</div>
+        <div class="email-preview">${(e.body||"").slice(0,80)}</div>
+      </div>
+      <div class="email-time">${fmtTime(e.timestamp)}</div>
+    </div>
+    <div id="email-body-${e.id}" style="display:none" class="email-detail">
+      <div class="email-detail-meta">
+        <span><strong>From:</strong> ${e.from_name}</span>
+        <span><strong>To:</strong> ${e.to_name}</span>
+        <span><strong>Date:</strong> ${e.timestamp}</span>
+        ${e.attachment ? `<span><strong>Attachment:</strong> 📎 ${e.attachment}</span>` : ""}
+      </div>
+      <div style="font-weight:700;font-size:14px;margin-bottom:12px">${e.subject || "(no subject)"}</div>
+      <div class="email-body-text">${e.body || ""}</div>
+      ${e.attachment ? `<div class="email-attachment">📎 ${e.attachment}</div>` : ""}
+    </div>`).join("");
+  inboxLoaded = true;
+}
+
+function fmtTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts.replace(" ", "T"));
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString("en-IN", {hour:"2-digit", minute:"2-digit"});
+  }
+  return d.toLocaleDateString("en-IN", {day:"numeric", month:"short"});
+}
+
+async function openEmail_detail(emailId, rowEl) {
+  const bodyEl = document.getElementById("email-body-" + emailId);
+  const isOpen = bodyEl.style.display !== "none";
+  // Close all open
+  document.querySelectorAll(".email-detail").forEach(el => el.style.display = "none");
+  if (!isOpen) {
+    bodyEl.style.display = "";
+    rowEl.classList.remove("unread");
+    await fetch(`/api/mark-read/${emailId}`, {method:"POST"});
+    // Update unread badges
+    const badges = document.querySelectorAll("#hdr-unread, #nav-unread");
+    badges.forEach(b => {
+      const cur = parseInt(b.textContent) || 0;
+      if (cur > 0) {
+        b.textContent = cur - 1;
+        if (cur - 1 === 0) b.style.display = "none";
+      }
+    });
+  }
+}
+
+// ======================================================================
+// EMPLOYEE PICKER (compose email)
+// ======================================================================
+let _allEmployees = [];
+let _selectedToId   = "";
+let _selectedToName = "";
+
+async function loadEmployeeDirectory() {
+  if (_allEmployees.length) return;
+  const resp = await fetch("/api/directory");
+  if (resp.ok) _allEmployees = await resp.json();
+}
+
+function filterEmployeePicker(q) {
+  const dropdown = document.getElementById("email-dropdown");
+  const matches  = _allEmployees.filter(e =>
+    e.employee_id !== EMP_ID &&
+    (e.name.toLowerCase().includes(q.toLowerCase()) ||
+     e.department.toLowerCase().includes(q.toLowerCase()))
+  ).slice(0, 12);
+  if (!matches.length) { dropdown.classList.remove("open"); return; }
+  dropdown.innerHTML = matches.map(e =>
+    `<div class="emp-option" onclick="selectEmployee('${e.employee_id}','${e.name}','${e.department}')">
+       <span>${e.name}</span>
+       <span class="dept-tag">${e.department}</span>
+     </div>`).join("");
+  dropdown.classList.add("open");
+}
+
+function selectEmployee(id, name, dept) {
+  _selectedToId   = id;
+  _selectedToName = name;
+  document.getElementById("email-search").value = "";
+  document.getElementById("email-dropdown").classList.remove("open");
+  document.getElementById("email-to-chip").innerHTML =
+    `<div class="emp-chip">${name} <span style="font-size:11px;color:#93c5fd">${dept}</span>
+       <button onclick="clearEmployee()">×</button>
+     </div>`;
+}
+function clearEmployee() {
+  _selectedToId = _selectedToName = "";
+  document.getElementById("email-to-chip").innerHTML = "";
+}
+
+// ======================================================================
+// MODAL 1: File Browser
+// ======================================================================
+function openFileBrowser() {
+  const files = DEPT_RESOURCES[EMP_DEPT] || [];
+  document.getElementById("fb-dept-label").textContent = EMP_DEPT;
+  document.getElementById("fb-hint").textContent = "Click a file to open it";
+  const tbody = document.getElementById("fb-list");
+  tbody.innerHTML = files.map(f =>
+    `<tr onclick="openFile('${f.n}')">
+       <td>📄</td>
+       <td><span class="file-name">${f.n}</span></td>
+       <td style="color:var(--muted)">${f.s}</td>
+       <td style="color:var(--muted)">${f.m}</td>
+     </tr>`).join("");
+  openAm("am-files");
+}
+async function openFile(name) {
+  document.getElementById("fb-hint").textContent = `Downloading ${name}…`;
+  await logAction("file_access", name);
+  window.open(`/files/${EMP_DEPT}/${encodeURIComponent(name)}`, "_blank");
+  document.getElementById("fb-hint").textContent = `✓ ${name} downloaded`;
+  toast(`✓ Downloaded ${name}`);
+}
+
+// ======================================================================
+// MODAL 2: Compose Email
+// ======================================================================
+function openEmail() {
+  _selectedToId = _selectedToName = "";
+  document.getElementById("email-search").value    = "";
+  document.getElementById("email-subject").value   = "";
+  document.getElementById("email-body").value      = "";
+  document.getElementById("email-to-chip").innerHTML = "";
+  document.getElementById("email-dropdown").classList.remove("open");
+  loadEmployeeDirectory().then(() => filterEmployeePicker(""));
+  openAm("am-email");
+}
+
+async function sendEmail() {
+  if (!_selectedToId) { toast("Please select a recipient."); return; }
+  const subject = document.getElementById("email-subject").value.trim();
+  const body    = document.getElementById("email-body").value.trim();
+  if (!subject) { toast("Please enter a subject."); return; }
+
+  closeAm("am-email");
+  const resp = await fetch("/api/send-email", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({from_id: EMP_ID, to_id: _selectedToId, subject, body}),
+  });
+  if (!resp.ok) { toast("Failed to send."); return; }
+  const d = await resp.json();
+  prependFeed({action:"email_send", resource:d.to_name, timestamp:d.timestamp});
+  toast(`✓ Email sent to ${d.to_name}`);
+  inboxLoaded = false; // force reload next time inbox is opened
+}
+
+// ======================================================================
+// MODAL 3: DB Query
+// ======================================================================
+function openDbQuery() {
+  document.getElementById("db-query-input").value = DB_QUERIES[EMP_DEPT] || "SELECT * FROM logs LIMIT 10;";
+  document.getElementById("db-result").style.display = "none";
+  openAm("am-db");
+}
+async function runQuery() {
+  const query = document.getElementById("db-query-input").value.trim();
+  if (!query) return;
+  const res = document.getElementById("db-result");
+  res.style.display = "block";
+  res.innerHTML = `<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Executing query…</div>`;
+
+  const resp = await fetch("/api/db-query", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({employee_id: EMP_ID, query}),
+  });
+
+  if (resp.status === 403) {
+    res.innerHTML = `<div style="color:var(--danger);font-size:13px;padding:10px;background:#fef2f2;border-radius:6px">
+      🔒 Access denied — your account has been suspended.
+    </div>`;
+    return;
+  }
+
+  if (!resp.ok) {
+    res.innerHTML = `<div style="color:var(--danger);font-size:13px">Error executing query.</div>`;
+    return;
+  }
+
+  const d = await resp.json();
+  res.innerHTML = `
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px">${d.row_count} rows returned in 0.03s</div>
+    <table>
+      <thead><tr>${d.cols.map(c => `<th>${c}</th>`).join("")}</tr></thead>
+      <tbody>${d.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody>
+    </table>`;
+
+  if (d.is_injection || d.is_cross_dept) {
+    prependFeed({action: "db_query", resource: "database", timestamp: new Date().toLocaleTimeString()});
+  }
+}
+
+// ======================================================================
+// MODAL 4: External Email
+// ======================================================================
+function openExternalEmail() {
+  const files = (DEPT_RESOURCES[EMP_DEPT] || []).map(f => f.n);
+  const sel = document.getElementById("ext-email-file");
+  sel.innerHTML = files.map(f => `<option>${f}</option>`).join("");
+  document.getElementById("ext-email-to").value      = "";
+  document.getElementById("ext-email-subject").value = "";
+  document.getElementById("ext-email-body").value    = "";
+  openAm("am-ext-email");
+}
+async function sendExternalEmail() {
+  const to = document.getElementById("ext-email-to").value.trim();
+  if (!to) { toast("Enter an external email address."); return; }
+  if (!to.includes("@")) { toast("Invalid email address."); return; }
+  const file = document.getElementById("ext-email-file").value;
+  closeAm("am-ext-email");
+  await logAction("email_external", file);
+  toast(`✓ Sent to ${to}`);
+}
+
+// ======================================================================
+// MODAL 5: Cloud Backup
+// ======================================================================
+function openCloudBackup() {
+  document.getElementById("cloud-status").textContent = "Preparing sync…";
+  document.getElementById("cloud-detail").textContent = "Scanning local files…";
+  document.getElementById("cloud-prog").style.width   = "0%";
+  document.getElementById("cloud-ok-btn").style.display = "none";
+  openAm("am-cloud");
+  runCloudBackup();
+}
+async function runCloudBackup() {
+  const prog   = document.getElementById("cloud-prog");
+  const stat   = document.getElementById("cloud-status");
+  const detail = document.getElementById("cloud-detail");
+  const steps  = [
+    [10, "Connecting to cloud storage…","Authenticating…"],
+    [30, "Uploading files…", `Syncing ${EMP_DEPT} folder…`],
+    [60, "Uploading files…", "Transferring 245 MB…"],
+    [85, "Verifying integrity…", "Checksumming uploaded data…"],
+    [100,"Sync complete", "All files backed up successfully."],
+  ];
+  for (const [pct, s, d] of steps) {
+    if (!document.getElementById("am-cloud").classList.contains("open")) return;
+    prog.style.width = pct + "%";
+    stat.textContent = s;
+    detail.textContent = d;
+    await new Promise(r => setTimeout(r, 800));
+  }
+  document.getElementById("cloud-ok-btn").style.display = "";
+  await logAction("cloud_upload");
+}
+
+// ======================================================================
+// MODAL 6: Bulk Export
+// ======================================================================
+function openBulkExport() {
+  const files = DEPT_RESOURCES[EMP_DEPT] || [];
+  document.getElementById("bulk-preview").innerHTML = files.map(f =>
+    `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:12px">
+       <span>📄 ${f.n}</span><span style="color:var(--muted)">${f.s}</span>
+     </div>`).join("");
+  document.getElementById("bulk-prog-wrap").style.display  = "none";
+  document.getElementById("bulk-status").style.display     = "none";
+  document.getElementById("bulk-export-btn").style.display = "";
+  openAm("am-bulk");
+}
+async function runBulkExport() {
+  document.getElementById("bulk-export-btn").style.display = "none";
+  document.getElementById("bulk-prog-wrap").style.display  = "block";
+  document.getElementById("bulk-status").style.display     = "block";
+  const prog = document.getElementById("bulk-prog");
+  const stat = document.getElementById("bulk-status");
+  const steps = [[20,"Collecting files…"],[50,"Compressing archive…"],[80,"Encrypting export…"],[100,"Export ready."]];
+  for (const [p, s] of steps) {
+    prog.style.width = p + "%"; stat.textContent = s;
+    await new Promise(r => setTimeout(r, 700));
+  }
+  await logAction("bulk_download");
+  toast(`✓ Export complete — ${EMP_DEPT}_export.zip`);
+  setTimeout(() => closeAm("am-bulk"), 1500);
+}
+
+// ======================================================================
+// MODAL 7: USB Transfer
+// ======================================================================
+function openUsbTransfer() {
+  const files = (DEPT_RESOURCES[EMP_DEPT] || []).slice(0, 4);
+  document.getElementById("usb-file-list").innerHTML = files.map(f =>
+    `<div style="display:flex;justify-content:space-between;padding:7px 10px;background:#f8fafc;border:1px solid var(--border);border-radius:5px;margin-bottom:6px;font-size:13px">
+       <span>📄 ${f.n}</span><span style="color:var(--muted)">${f.s}</span>
+     </div>`).join("");
+  document.getElementById("usb-prog-wrap").style.display = "none";
+  document.getElementById("usb-status").style.display    = "none";
+  document.getElementById("usb-copy-btn").disabled       = false;
+  openAm("am-usb");
+}
+async function runUsbCopy() {
+  document.getElementById("usb-copy-btn").disabled       = true;
+  document.getElementById("usb-prog-wrap").style.display = "block";
+  document.getElementById("usb-status").style.display    = "block";
+  const prog  = document.getElementById("usb-prog");
+  const stat  = document.getElementById("usb-status");
+  const steps = [[15,"Initialising USB transfer…"],[40,"Copying files to E:\\…"],[70,"Writing 1.2 GB…"],[95,"Flushing buffer…"],[100,"Transfer complete."]];
+  for (const [p, s] of steps) {
+    prog.style.width = p + "%"; stat.textContent = s;
+    await new Promise(r => setTimeout(r, 650));
+  }
+  await logAction("usb_copy");
+  toast("✓ Files copied to USB drive");
+  setTimeout(() => closeAm("am-usb"), 1500);
+}
+
+// ======================================================================
+// REPORTS (inline section)
+// ======================================================================
+function renderReports() {
+  const files   = DEPT_RESOURCES[EMP_DEPT] || [];
+  const reports = files.filter(f => f.n.match(/\.(xlsx|pdf|csv|pptx|docx)$/));
+  const el = document.getElementById("reports-content");
+  el.innerHTML = reports.map(f => `
+    <div class="report-item">
+      <span style="font-size:13px;color:var(--muted);font-family:monospace">${f.n.split('.').pop().toUpperCase()}</span>
+      <div class="report-info">
+        <div class="report-name">${f.n}</div>
+        <div class="report-meta">${f.s} · Modified ${f.m}</div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="dl-${f.n}" onclick="downloadReport('${f.n}',this)">Download</button>
+    </div>`).join("");
+}
+
+async function downloadReport(name, btn) {
+  btn.textContent = "Downloading…";
+  btn.disabled    = true;
+  await new Promise(r => setTimeout(r, 1400));
+  btn.textContent = "✓ Done";
+  await logAction("file_download", name);
+  toast(`✓ Downloaded ${name}`);
+}
+
+// ======================================================================
+// LOAD INITIAL FEED + UNREAD COUNT
+// ======================================================================
+async function loadFeed() {
+  const resp = await fetch(`/api/employees/${EMP_ID}`);
+  if (!resp.ok) return;
+  const data = await resp.json();
+  const logs = data.action_logs || [];
+  const feed = document.getElementById("activity-feed");
+  if (logs.length) {
+    feed.innerHTML = logs.slice(0, 25).map(a => `
+      <li class="af-item">
+        <div><div class="af-action">${a.action.replace(/_/g, " ")}</div>
+        <div class="af-meta">${a.resource} · ${a.timestamp}</div></div>
+      </li>`).join("");
+  }
+}
+
+async function loadUnreadCount() {
+  const resp = await fetch(`/api/inbox/${EMP_ID}`);
+  if (!resp.ok) return;
+  const data = await resp.json();
+  const n = data.unread || 0;
+  ["hdr-unread","nav-unread"].forEach(id => {
+    const el = document.getElementById(id);
+    el.textContent = n;
+    el.style.display = n > 0 ? "" : "none";
+  });
+}
+
+// ======================================================================
+// MODAL 8: Employee Lookup (IDOR)
+// ======================================================================
+function openEmpLookup() {
+  document.getElementById("lookup-id-input").value = "";
+  document.getElementById("lookup-result").innerHTML = "";
+  openAm("am-lookup");
+  setTimeout(() => document.getElementById("lookup-id-input").focus(), 100);
+}
+
+async function lookupEmployee() {
+  const targetId = document.getElementById("lookup-id-input").value.trim().toUpperCase();
+  const res = document.getElementById("lookup-result");
+  if (!targetId) return;
+
+  res.innerHTML = `<div style="font-size:12px;color:var(--muted)">Looking up ${targetId}…</div>`;
+
+  const resp = await fetch(`/api/employees/${targetId}?requester_id=${EMP_ID}`);
+  if (!resp.ok) {
+    res.innerHTML = `<div style="color:var(--danger);font-size:13px;padding:10px;background:#fef2f2;border-radius:6px">Employee not found.</div>`;
+    return;
+  }
+
+  const data = await resp.json();
+  const emp  = data.employee;
+  const isCross = emp.department !== EMP_DEPT;
+
+  res.innerHTML = `
+    ${isCross ? `<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#991b1b;font-weight:700">
+      ⚡ IDOR — Accessed ${emp.department} employee profile without authorisation
+    </div>` : ""}
+    <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:16px">
+      <div style="font-size:15px;font-weight:700;margin-bottom:4px">${emp.name}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${emp.employee_id} · ${emp.department} · ${emp.email}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div><span style="color:var(--muted)">Password:</span> <strong style="color:${isCross?'#dc2626':'var(--text)'}">${emp.password}</strong></div>
+        <div><span style="color:var(--muted)">Role Level:</span> <strong>${emp.role_level}</strong></div>
+        <div><span style="color:var(--muted)">Tenure:</span> <strong>${emp.tenure_months} months</strong></div>
+        <div><span style="color:var(--muted)">Warnings:</span> <strong>${emp.prior_warnings}</strong></div>
+      </div>
+    </div>`;
+
+  if (isCross) {
+    prependFeed({action: "idor_attempt", resource: `${emp.name} (${emp.department})`, timestamp: new Date().toLocaleTimeString()});
+  }
+}
+
+loadFeed();
+loadUnreadCount();
+
+// Close dropdown when clicking outside
+document.addEventListener("click", e => {
+  if (!e.target.closest(".emp-picker"))
+    document.getElementById("email-dropdown").classList.remove("open");
+});
+
+// ======================================================================
+// SUSPENSION CHECK — poll every 5s; show lockout overlay if suspended
+// ======================================================================
+const _suspOverlay = document.createElement("div");
+_suspOverlay.style.cssText = "display:none;position:fixed;inset:0;background:#fff;z-index:9999;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:40px";
+_suspOverlay.innerHTML = `
+  <div style="font-size:64px;margin-bottom:20px">🔒</div>
+  <div style="font-size:28px;font-weight:800;color:#dc2626;margin-bottom:12px">Account Suspended</div>
+  <div style="font-size:15px;color:#64748b;max-width:420px;line-height:1.7;margin-bottom:32px">
+    Your access has been suspended by the security team.<br>
+    Contact your system administrator for assistance.
+  </div>
+  <div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:14px 24px;font-size:13px;font-weight:600;color:#991b1b">
+    Employee ID: ${EMP_ID} · All sessions terminated
+  </div>
+  <a href="/employee" style="margin-top:24px;font-size:13px;color:var(--blue)">← Return to login</a>
+`;
+document.body.appendChild(_suspOverlay);
+
+async function checkSuspension() {
+  try {
+    const r = await fetch(`/api/employee-status/${EMP_ID}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.suspended) {
+      _suspOverlay.style.display = "flex";
+    }
+  } catch(e) {}
+}
+setInterval(checkSuspension, 5000);
+</script>
+</body>
+</html>

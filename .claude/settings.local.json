@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \":*)",
+      "Bash(python -c \":*)",
+      "Bash(py -c \":*)",
+      "Bash(where python:*)",
+      "Bash(python -c \"import xgboost; print\\(''''xgboost ok''''\\)\")",
+      "Bash(C:Python312python.exe -c \"import xgboost; print\\(''xgboost ok''\\)\")",
+      "Bash(C:Python312python.exe --version)",
+      "Bash(\"/c/Python312/python.exe\" -c \"import xgboost; print\\(''xgboost ok''\\)\")",
+      "Bash(\"/c/Users/kevin/AppData/Local/Programs/Python/Python39/python.exe\" -c \"import xgboost; print\\(''xgboost ok''\\)\")",
+      "Bash(pip show:*)",
+      "Bash(pip3 show:*)",
+      "Bash(py -m pip install xgboost)",
+      "Bash(py -m pip install xgboost --timeout 30)",
+      "Bash(py -c \"import xgboost; print\\(''xgboost'', xgboost.__version__\\)\")",
+      "Bash(py -m pip install jinja2 python-multipart aiofiles)",
+      "Bash(curl -s http://localhost:8000/)",
+      "Bash(curl -s http://localhost:8000/api/stats)",
+      "Bash(curl -s http://localhost:8000/admin)",
+      "Bash(py -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f''''{len\\(d\\)} employees, first: {d[0][\"\"name\"\"]} \\({d[0][\"\"department\"\"]}\\) risk={d[0][\"\"risk_score_rolling_7d\"\"]}''''\\)\")",
+      "Read(//c/Users/kevin/OneDrive/Desktop/TY-PROJECT-INSIDER-THREAT-DETECTION/**)",
+      "Bash(py -m pip uninstall xgboost -y)",
+      "Bash(py -m pip install \"xgboost==2.0.3\" --force-reinstall)",
+      "Bash(py -m pip install dask)",
+      "Bash(py -m pip install distributed)",
+      "Bash(py -m pip install \"xgboost==2.1.3\")",
+      "Bash(curl -s http://localhost:8001/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8001/admin)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8001/employee)",
+      "Bash(curl -s http://localhost:8001/api/stats)",
+      "Bash(py -c \"import xgboost; print\\(''xgboost ok:'', xgboost.__version__\\)\")",
+      "Bash(del \"C:\\\\Users\\\\kevin\\\\OneDrive\\\\Desktop\\\\TY-PROJECT-INSIDER-THREAT-DETECTION\\\\.claude\\\\worktrees\\\\naughty-shirley\\\\data\\\\threat_detection.db\")"
+    ]
+  }
+}

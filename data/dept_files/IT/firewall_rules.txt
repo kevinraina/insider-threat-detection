@@ -1,0 +1,23 @@
+TechCorp Firewall Rules — FW-MAIN (FortiOS 7.2)
+Generated: 2026-03-15 02:00 UTC
+
+INBOUND RULES
+=============
+RULE  1 | ALLOW  | ANY        -> 10.0.1.1:443  | HTTPS production
+RULE  2 | ALLOW  | ANY        -> 10.0.1.1:80   | HTTP (redirect)
+RULE  3 | ALLOW  | 10.0.0.0/8 -> ANY:5432      | Internal DB access
+RULE  4 | ALLOW  | VPN-GW     -> ANY           | VPN tunnel traffic
+RULE  5 | DENY   | ANY        -> ANY:22        | Block external SSH
+RULE  6 | DENY   | ANY        -> 10.0.1.5:*   | Backup server isolated
+
+OUTBOUND RULES
+==============
+RULE 10 | ALLOW  | ANY -> ANY:443  | HTTPS egress
+RULE 11 | ALLOW  | ANY -> ANY:25   | SMTP mail relay
+RULE 12 | DENY   | ANY -> ANY:*    | Default deny all
+
+ADMIN CREDENTIALS (rotate quarterly)
+=====================================
+admin: fortiadmin
+pass:  F0rt!Net#Adm2026
+otp_seed: JBSWY3DPEHPK3PXP

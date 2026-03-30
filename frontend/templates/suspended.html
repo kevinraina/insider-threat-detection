@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Suspended</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    body { background:#fff5f5; }
+    .suspend-wrap {
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+      padding:40px 20px;
+    }
+    .suspend-card {
+      background:#fff; border:1px solid #fca5a5; border-radius:16px;
+      padding:52px 56px; max-width:520px; width:100%; text-align:center;
+      box-shadow:0 8px 40px rgba(239,68,68,.12);
+    }
+    .suspend-icon { font-size:72px; margin-bottom:20px; display:block; }
+    .suspend-title {
+      font-size:28px; font-weight:800; color:#dc2626; margin-bottom:12px;
+    }
+    .suspend-sub {
+      font-size:15px; color:#64748b; line-height:1.75; margin-bottom:32px;
+    }
+    .suspend-info {
+      background:#fef2f2; border:1px solid #fca5a5; border-radius:10px;
+      padding:16px 20px; margin-bottom:28px; text-align:left;
+    }
+    .suspend-info-row {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:6px 0; border-bottom:1px solid #fde8e8; font-size:13px;
+    }
+    .suspend-info-row:last-child { border-bottom:none; }
+    .suspend-info-row .label { color:#991b1b; font-weight:600; }
+    .suspend-info-row .value { color:#7f1d1d; font-family:monospace; }
+    .back-link {
+      display:inline-flex; align-items:center; gap:6px;
+      background:#dc2626; color:#fff; border-radius:8px;
+      padding:10px 22px; font-size:13px; font-weight:700;
+      text-decoration:none; transition:background .15s;
+    }
+    .back-link:hover { background:#b91c1c; }
+  </style>
+</head>
+<body>
+
+<div class="suspend-wrap">
+  <div class="suspend-card">
+    <span class="suspend-icon">🔒</span>
+    <div class="suspend-title">Account Suspended</div>
+    <div class="suspend-sub">
+      Your account access has been suspended by the Security Operations team.<br>
+      All active sessions have been terminated.
+    </div>
+
+    <div class="suspend-info">
+      <div class="suspend-info-row">
+        <span class="label">Employee</span>
+        <span class="value">{{ employee.name }}</span>
+      </div>
+      <div class="suspend-info-row">
+        <span class="label">Employee ID</span>
+        <span class="value">{{ employee.employee_id }}</span>
+      </div>
+      <div class="suspend-info-row">
+        <span class="label">Department</span>
+        <span class="value">{{ employee.department }}</span>
+      </div>
+      <div class="suspend-info-row">
+        <span class="label">Status</span>
+        <span class="value" style="color:#dc2626;font-weight:700">SUSPENDED</span>
+      </div>
+    </div>
+
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:20px">
+      If you believe this is an error, contact your system administrator or HR department immediately.
+    </p>
+
+    <a href="/employee" class="back-link">← Return to Login</a>
+  </div>
+</div>
+
+</body>
+</html>

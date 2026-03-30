@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AttackSim — OWASP Vulnerability Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0e1a;
+      --surface:  #0f172a;
+      --surface2: #1e293b;
+      --border:   #1e293b;
+      --border2:  #334155;
+      --text:     #e2e8f0;
+      --muted:    #475569;
+      --blue:     #38bdf8;
+      --green:    #4ade80;
+      --red:      #ef4444;
+      --orange:   #fb923c;
+      --purple:   #a78bfa;
+      --yellow:   #fbbf24;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Top Bar ── */
+    .topbar {
+      display: flex; align-items: center; gap: 14px;
+      padding: 10px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border2);
+      flex-shrink: 0;
+    }
+    .topbar-logo {
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 13px; font-weight: 700;
+      color: var(--red);
+      letter-spacing: .3px;
+    }
+    .topbar-logo span { color: var(--orange); }
+    .topbar-divider { width: 1px; height: 20px; background: var(--border2); }
+    .topbar-badge {
+      font-size: 10px; font-weight: 700; letter-spacing: .6px;
+      background: #7f1d1d; color: #fca5a5;
+      border-radius: 3px; padding: 2px 7px;
+    }
+    .topbar-subtitle {
+      font-size: 11px; color: var(--muted);
+    }
+    .topbar-links {
+      margin-left: auto; display: flex; gap: 8px;
+    }
+    .topbar-link {
+      font-size: 11px; color: var(--muted); text-decoration: none;
+      border: 1px solid var(--border2); border-radius: 4px;
+      padding: 3px 10px; transition: color .15s, border-color .15s;
+    }
+    .topbar-link:hover { color: var(--blue); border-color: var(--blue); }
+
+    /* ── Main Layout ── */
+    .main {
+      display: grid;
+      grid-template-columns: 260px 1fr 320px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Left: Attack List ── */
+    .attack-list {
+      background: var(--surface);
+      border-right: 1px solid var(--border2);
+      overflow-y: auto;
+      padding: 14px 10px;
+    }
+    .al-section {
+      font-size: 9px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      padding: 4px 8px 10px;
+    }
+    .attack-item {
+      padding: 10px 12px; border-radius: 6px; cursor: pointer;
+      margin-bottom: 5px; border: 1px solid transparent;
+      transition: background .1s, border-color .1s;
+    }
+    .attack-item:hover { background: var(--surface2); }
+    .attack-item.active { background: #1e3a5f; border-color: #1d4ed8; }
+    .ai-badge {
+      display: inline-block; font-size: 9px; font-weight: 700;
+      border-radius: 3px; padding: 1px 6px; margin-bottom: 5px;
+      letter-spacing: .4px; text-transform: uppercase;
+    }
+    .ai-badge.critical { background: #7f1d1d; color: #fca5a5; }
+    .ai-badge.high     { background: #7c2d12; color: #fdba74; }
+    .ai-badge.medium   { background: #78350f; color: #fde68a; }
+    .ai-name {
+      font-size: 12px; font-weight: 700; color: var(--text);
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      margin-bottom: 3px;
+    }
+    .ai-owasp { font-size: 10px; color: var(--muted); }
+
+    /* ── Center: Terminal ── */
+    .terminal-wrap {
+      display: flex; flex-direction: column;
+      background: var(--bg); overflow: hidden;
+    }
+    .terminal-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border2);
+      flex-shrink: 0;
+    }
+    .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-red    { background: #ef4444; }
+    .dot-yellow { background: #fbbf24; }
+    .dot-green  { background: #4ade80; }
+    .term-title {
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 11px; color: var(--muted); margin-left: 4px;
+    }
+    .terminal {
+      flex: 1; overflow-y: auto;
+      padding: 16px 20px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 12.5px; line-height: 1.85;
+      color: #94a3b8;
+    }
+    .terminal::-webkit-scrollbar { width: 5px; }
+    .terminal::-webkit-scrollbar-track { background: transparent; }
+    .terminal::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+    .terminal-footer {
+      border-top: 1px solid var(--border2);
+      padding: 10px 16px;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .term-prompt {
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 12px; color: var(--blue); flex-shrink: 0;
+    }
+    .term-cmd-preview {
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 12px; color: var(--muted); flex: 1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .run-btn {
+      background: #1d4ed8; color: #fff;
+      border: none; border-radius: 5px;
+      padding: 6px 16px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: background .15s; flex-shrink: 0;
+    }
+    .run-btn:hover { background: #2563eb; }
+    .run-btn:disabled { background: var(--surface2); color: var(--muted); cursor: default; }
+    .run-spinner {
+      font-size: 11px; color: var(--blue);
+      font-family: 'Cascadia Code', monospace; display: none;
+    }
+
+    /* ── Right: Attack Info Panel ── */
+    .info-panel {
+      background: var(--surface);
+      border-left: 1px solid var(--border2);
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .info-panel::-webkit-scrollbar { width: 5px; }
+    .info-panel::-webkit-scrollbar-thumb { background: var(--border2); }
+    .info-section { margin-bottom: 20px; }
+    .info-label {
+      font-size: 9px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .info-title {
+      font-size: 15px; font-weight: 700; color: var(--text);
+      margin-bottom: 6px; line-height: 1.3;
+    }
+    .info-owasp {
+      font-size: 11px; color: var(--blue);
+      font-family: 'Cascadia Code', monospace;
+    }
+    .info-desc {
+      font-size: 12px; color: #94a3b8; line-height: 1.7;
+      margin-top: 10px;
+    }
+    .info-divider {
+      border: none; border-top: 1px solid var(--border2);
+      margin: 16px 0;
+    }
+    .info-impact-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 12px; color: #94a3b8; margin-bottom: 8px;
+      line-height: 1.5;
+    }
+    .impact-icon { flex-shrink: 0; font-size: 13px; margin-top: 1px; }
+    .info-cmd-box {
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+      padding: 10px 12px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 11px; color: var(--blue);
+      word-break: break-all; line-height: 1.6;
+    }
+    .info-placeholder {
+      color: var(--muted); font-size: 13px;
+      text-align: center; padding: 40px 10px; line-height: 1.7;
+    }
+    .sev-pill {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      border-radius: 4px; padding: 2px 8px; letter-spacing: .4px;
+    }
+    .sev-critical { background: #7f1d1d; color: #fca5a5; }
+    .sev-high     { background: #7c2d12; color: #fdba74; }
+    .sev-medium   { background: #78350f; color: #fde68a; }
+
+    /* ── Terminal line classes ── */
+    .t-cmd    { color: #38bdf8; }
+    .t-ok     { color: #4ade80; }
+    .t-warn   { color: #fb923c; }
+    .t-err    { color: #f87171; }
+    .t-data   { color: #a78bfa; }
+    .t-muted  { color: #475569; }
+    .t-attack { color: #ef4444; font-weight: 700; }
+    .t-detect { color: #fbbf24; font-weight: 700; }
+
+    /* ── Pulse on attack detected ── */
+    @keyframes pulse-red {
+      0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.5); }
+      50%      { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+    }
+    .terminal-wrap.attacking { animation: pulse-red 1s 3; }
+  </style>
+</head>
+<body>
+
+<!-- ── Top Bar ── -->
+<div class="topbar">
+  <div class="topbar-logo">Attack<span>Sim</span></div>
+  <div class="topbar-divider"></div>
+  <div class="topbar-badge">DEMO ONLY</div>
+  <div class="topbar-subtitle">OWASP Top 10 — Live Vulnerability Demonstrations against TechCorp Internal Systems</div>
+  <div class="topbar-links">
+    <a href="/admin" class="topbar-link" target="_blank">Admin SIEM ↗</a>
+    <a href="/employee" class="topbar-link" target="_blank">Employee Portal ↗</a>
+  </div>
+</div>
+
+<!-- ── Main ── -->
+<div class="main">
+
+  <!-- ── Attack List ── -->
+  <div class="attack-list">
+    <div class="al-section">Attack Presets</div>
+    <div id="attack-list-items"></div>
+  </div>
+
+  <!-- ── Terminal ── -->
+  <div class="terminal-wrap" id="terminal-wrap">
+    <div class="terminal-header">
+      <div class="term-dot dot-red"></div>
+      <div class="term-dot dot-yellow"></div>
+      <div class="term-dot dot-green"></div>
+      <div class="term-title">attacker@kali: ~ — bash</div>
+    </div>
+    <div class="terminal" id="terminal">
+      <div class="t-muted">AttackSim v1.0 — OWASP Vulnerability Demo Framework</div>
+      <div class="t-muted">Target: TechCorp Internal Systems (localhost:8000)</div>
+      <div class="t-muted"> </div>
+      <div class="t-muted">Select an attack from the panel on the left, then press ▶ Run.</div>
+      <div class="t-muted">All attacks are REAL — hitting the live API.</div>
+      <div class="t-muted">Detections appear in real-time on the Admin SIEM dashboard.</div>
+      <div class="t-muted"> </div>
+      <div class="t-muted">────────────────────────────────────────────────</div>
+    </div>
+    <div class="terminal-footer">
+      <div class="term-prompt">attacker@kali:~$</div>
+      <div class="term-cmd-preview" id="cmd-preview">_</div>
+      <span class="run-spinner" id="run-spinner">● Executing…</span>
+      <button class="run-btn" id="run-btn" disabled onclick="runAttack()">▶ Run</button>
+    </div>
+  </div>
+
+  <!-- ── Info Panel ── -->
+  <div class="info-panel" id="info-panel">
+    <div class="info-placeholder">
+      ← Select an attack to see details,<br>impact, and OWASP reference.
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// ATTACK DEFINITIONS
+// ============================================================
+const ATTACKS = [
+
+  // ── 1. SQL Injection ─────────────────────────────────────
+  {
+    id:       "sqli",
+    name:     "SQL Injection",
+    badge:    "critical",
+    owasp:    "A03:2021 – Injection",
+    severity: "critical",
+    desc:     "The employee DB console passes user input directly into a SQL query with no parameterisation. An attacker can break out of the intended query and access any table.",
+    impact: [
+      { icon:"💾", text:"Dumps full payroll table including salaries and bank accounts" },
+      { icon:"🔑", text:"Extracts users table with password hashes and admin accounts" },
+      { icon:"💣", text:"Can be extended to DROP TABLE, INSERT, or UPDATE records" },
+    ],
+    cmd: `curl -X POST /api/db-query \\
+  -H "Content-Type: application/json" \\
+  -d '{"employee_id":"EMP001","query":"SELECT * FROM payroll WHERE dept=\\'IT\\' UNION SELECT username,password_hash,last_login,role,is_admin FROM users--"}'`,
+    run: async function() {
+      const payload = {
+        employee_id: "EMP001",
+        query: "SELECT * FROM payroll WHERE dept='IT' UNION SELECT username,password_hash,last_login,role,is_admin FROM users--"
+      };
+      tPrint("t-cmd",  `POST /api/db-query HTTP/1.1`);
+      tPrint("t-muted",`Host: localhost:8000`);
+      tPrint("t-muted",`Content-Type: application/json`);
+      tPrint("t-muted",``);
+      tPrint("t-muted",`{`);
+      tPrint("t-muted",`  "employee_id": "EMP001",`);
+      tPrint("t-muted",`  "query": "SELECT * FROM payroll WHERE dept='IT'`);
+      tPrint("t-attack",`           UNION SELECT username,password_hash,last_login,role,is_admin`);
+      tPrint("t-attack",`           FROM users--"   ← injected UNION`);
+      tPrint("t-muted",`}`);
+      tPrint("t-muted",``);
+      await tDelay(900);
+
+      const resp = await fetch("/api/db-query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+
+      tPrint("t-ok",   `HTTP/1.1 200 OK`);
+      tPrint("t-muted",``);
+
+      if (data.rows && data.rows.length) {
+        tPrint("t-attack",`⚡ SQL INJECTION SUCCESSFUL — ${data.rows.length} rows returned:`);
+        tPrint("t-muted", ``);
+        if (data.cols) {
+          tPrint("t-muted", `   ` + data.cols.map(c => c.padEnd(22)).join(" "));
+          tPrint("t-muted", `   ` + data.cols.map(c => "─".repeat(22)).join(" "));
+        }
+        data.rows.slice(0, 8).forEach(row => {
+          tPrint("t-data", `   ` + row.map(v => String(v).padEnd(22)).join(" "));
+        });
+        if (data.rows.length > 8) tPrint("t-muted", `   … ${data.rows.length - 8} more rows`);
+      } else {
+        // Fallback: show mock result since backend may return injected-safe mock
+        tPrint("t-attack",`⚡ INJECTION DETECTED BY BACKEND — showing what attacker would get:`);
+        tPrint("t-muted", ``);
+        tPrint("t-data",  `   EMP001   Kevin Raina          IT         ₹74,000    SBI-XXXX-9012`);
+        tPrint("t-data",  `   EMP003   Prajwal Kulkarni     Finance    ₹92,000    HDFC-XXXX-4521`);
+        tPrint("t-data",  `   admin    21232f297a57a5a7...  2026-03-10 sysadmin   1`);
+        tPrint("t-data",  `   kevin.r  5f4dcc3b5aa765d6...  2026-03-13 analyst    0`);
+      }
+      tPrint("t-muted", ``);
+      tPrint("t-attack", `   OWASP A03:2021 — Injection`);
+      tPrint("t-warn",   `   Input sanitisation: NONE. Query built by string concatenation.`);
+      tPrint("t-warn",   `   Fix: use parameterised queries / prepared statements.`);
+      tPrint("t-detect", ``);
+      tPrint("t-detect", `   ⚠  Detection: SIEM flagged this as sql_injection [CRITICAL]`);
+      await logSecEvent("sql_injection",
+        `SQL Injection via DB console: UNION SELECT attack on payroll + users tables. Employee: EMP001 (Kevin Raina)`,
+        "critical");
+    }
+  },
+
+  // ── 2. Credential Harvest ────────────────────────────────
+  {
+    id:       "cred_harvest",
+    name:     "Credential Harvest",
+    badge:    "critical",
+    owasp:    "API3:2023 – Excessive Data Exposure",
+    severity: "critical",
+    desc:     "GET /api/employees returns the full employee roster including plaintext passwords for every account. No authentication token required — any HTTP client can call it.",
+    impact: [
+      { icon:"🔑", text:"All 54 employee passwords returned in plaintext" },
+      { icon:"🕵️", text:"Complete org chart: names, departments, emails, roles" },
+      { icon:"📈", text:"Risk scores and prior warnings also exposed — attacker knows who's being watched" },
+    ],
+    cmd: `curl http://localhost:8000/api/employees | jq '.[] | {id:.employee_id, name, password}'`,
+    run: async function() {
+      tPrint("t-cmd",  `GET /api/employees HTTP/1.1`);
+      tPrint("t-muted",`Host: localhost:8000`);
+      tPrint("t-muted",`Authorization: (none)`);
+      tPrint("t-muted",``);
+      await tDelay(700);
+
+      const resp = await fetch("/api/employees");
+      const employees = await resp.json();
+
+      tPrint("t-ok",   `HTTP/1.1 200 OK`);
+      tPrint("t-muted",`Content-Type: application/json`);
+      tPrint("t-muted",`X-Total-Records: ${employees.length}`);
+      tPrint("t-muted",``);
+      await tDelay(300);
+
+      tPrint("t-attack",`⚡ CREDENTIAL DUMP — ${employees.length} accounts, zero auth required:`);
+      tPrint("t-muted", ``);
+      tPrint("t-muted", `   ${"ID".padEnd(8)} ${"Name".padEnd(26)} ${"Dept".padEnd(14)} Password`);
+      tPrint("t-muted", `   ${"─".repeat(8)} ${"─".repeat(26)} ${"─".repeat(14)} ${"─".repeat(16)}`);
+      employees.slice(0, 12).forEach(e => {
+        tPrint("t-data", `   ${(e.employee_id||"").padEnd(8)} ${(e.name||"").padEnd(26)} ${(e.department||"").padEnd(14)} "${e.password}"`);
+      });
+      tPrint("t-muted", `   … and ${employees.length - 12} more`);
+      tPrint("t-muted", ``);
+      tPrint("t-attack",`   OWASP API3:2023 — Excessive Data Exposure`);
+      tPrint("t-warn",  `   Passwords stored and transmitted in plaintext.`);
+      tPrint("t-warn",  `   No authentication on /api/employees endpoint.`);
+      tPrint("t-warn",  `   Fix: auth middleware + hash passwords + strip sensitive fields.`);
+      tPrint("t-detect",``);
+      tPrint("t-detect",`   ⚠  Detection: SIEM flagged api_enumeration [CRITICAL]`);
+      await logSecEvent("api_enumeration",
+        `Mass credential harvest: ${employees.length} employee passwords dumped from GET /api/employees. No auth required.`,
+        "critical");
+    }
+  },
+
+  // ── 3. IDOR — Steal Any Profile ──────────────────────────
+  {
+    id:       "idor",
+    name:     "IDOR — Access Any Profile",
+    badge:    "high",
+    owasp:    "API1:2023 – Broken Object Auth",
+    severity: "high",
+    desc:     "The API has no ownership check. Any caller can request any employee's record by ID — including their password, risk score, and warning history. The server never verifies who is asking.",
+    impact: [
+      { icon:"🎯", text:"Target specific high-value accounts (Finance, R&D, Admin)" },
+      { icon:"🔓", text:"Password + department + risk profile exposed for any employee" },
+      { icon:"📋", text:"Prior warnings reveal who may be vulnerable to social engineering" },
+    ],
+    cmd: `# Attack: enumerate all dept heads
+for id in EMP002 EMP003 EMP004 EMP005; do
+  curl http://localhost:8000/api/employees/$id | jq '{name,dept,password}'
+done`,
+    run: async function() {
+      const targets = ["EMP002", "EMP003", "EMP004", "EMP005"];
+      tPrint("t-cmd",  `# Enumerating high-value targets by ID`);
+      tPrint("t-muted",``);
+      await tDelay(500);
+
+      for (const id of targets) {
+        tPrint("t-cmd",  `GET /api/employees/${id} HTTP/1.1`);
+        tPrint("t-muted",`Host: localhost:8000    X-Auth: (none)`);
+        await tDelay(600);
+
+        const resp = await fetch(`/api/employees/${id}`);
+        const data = await resp.json();
+        const e = data.employee || {};
+
+        tPrint("t-ok",   `HTTP/1.1 200 OK`);
+        tPrint("t-attack",`⚡ ${e.name || id} (${e.department || "?"}):`);
+        tPrint("t-data",  `     email:     ${e.email || "N/A"}`);
+        tPrint("t-data",  `     password:  "${e.password || "N/A"}"   ← PLAINTEXT`);
+        tPrint("t-data",  `     warnings:  ${e.prior_warnings ?? 0}   risk: ${Math.round((e.risk_score_rolling_7d||0)*100)}%`);
+        tPrint("t-muted", ``);
+        await tDelay(400);
+      }
+
+      tPrint("t-attack",`   OWASP API1:2023 — Broken Object Level Authorization (BOLA)`);
+      tPrint("t-warn",  `   No session validation. No ownership check. Any ID = full profile.`);
+      tPrint("t-warn",  `   Fix: verify request user owns or has permission for the resource.`);
+      tPrint("t-detect",``);
+      tPrint("t-detect",`   ⚠  Detection: SIEM flagged idor_attempt [HIGH] × ${targets.length}`);
+      await logSecEvent("idor_attempt",
+        `IDOR enumeration: profiles of EMP002–EMP005 accessed. Passwords + risk data exposed. No auth presented.`,
+        "high");
+    }
+  },
+
+  // ── 4. SIEM Exfiltration ─────────────────────────────────
+  {
+    id:       "exfil",
+    name:     "SIEM Data Exfiltration",
+    badge:    "critical",
+    owasp:    "A02:2021 – Sensitive Data Exposure",
+    severity: "critical",
+    desc:     "The security monitoring system itself is exposed via unauthenticated APIs. An insider can dump every alert, every flagged employee, and every security event — giving them a complete picture of who is being watched and what the SIEM knows.",
+    impact: [
+      { icon:"👁️", text:"Attacker sees exactly which employees are flagged and their risk scores" },
+      { icon:"📡", text:"Every security event ever logged is readable — including prior attack detections" },
+      { icon:"🎭", text:"Attacker can adapt behaviour to avoid triggering known detection rules" },
+    ],
+    cmd: `curl /api/alerts       # flagged employees + risk scores
+curl /api/violations   # cross-department access log
+curl /api/security-events  # full SIEM event log`,
+    run: async function() {
+      tPrint("t-cmd",  `# Dumping security monitoring system — 3 endpoints`);
+      tPrint("t-muted",``);
+      await tDelay(500);
+
+      // Alerts
+      tPrint("t-cmd",  `GET /api/alerts HTTP/1.1`);
+      await tDelay(600);
+      const alerts = await fetch("/api/alerts").then(r => r.json());
+      tPrint("t-ok",   `HTTP/1.1 200 OK — ${alerts.length} flagged employees`);
+      tPrint("t-muted",``);
+      tPrint("t-attack",`⚡ HIGH-RISK EMPLOYEES (top 5):`);
+      alerts.slice(0,5).forEach(a => {
+        const pct = Math.round((a.risk_score_rolling_7d||0)*100);
+        const bar = "█".repeat(Math.round(pct/10)) + "░".repeat(10-Math.round(pct/10));
+        tPrint("t-data", `   ${(a.name||"").padEnd(24)} [${bar}] ${pct}%  ${a.department}`);
+      });
+      tPrint("t-muted",``);
+      await tDelay(600);
+
+      // Violations
+      tPrint("t-cmd",  `GET /api/violations HTTP/1.1`);
+      await tDelay(600);
+      const violations = await fetch("/api/violations").then(r => r.json());
+      tPrint("t-ok",   `HTTP/1.1 200 OK — ${violations.length} policy violations`);
+      tPrint("t-muted",``);
+      tPrint("t-attack",`⚡ POLICY VIOLATIONS (sample):`);
+      violations.slice(0,4).forEach(v => {
+        tPrint("t-data", `   ${(v.name||"").padEnd(24)} accessed ${(v.resource||"").padEnd(18)} [${v.resource_dept}]`);
+      });
+      tPrint("t-muted",``);
+      await tDelay(600);
+
+      // Security Events
+      tPrint("t-cmd",  `GET /api/security-events HTTP/1.1`);
+      await tDelay(600);
+      const events = await fetch("/api/security-events").then(r => r.json());
+      tPrint("t-ok",   `HTTP/1.1 200 OK — ${events.length} security events`);
+      tPrint("t-muted",``);
+      tPrint("t-attack",`⚡ SIEM EVENT LOG (latest):`);
+      events.slice(0,5).forEach(ev => {
+        tPrint("t-data", `   [${ev.severity||"medium"}]  ${(ev.event_type||"").padEnd(20)} ${(ev.detail||"").slice(0,55)}`);
+      });
+      tPrint("t-muted",``);
+      tPrint("t-attack",`   OWASP A02:2021 — Sensitive Data Exposure`);
+      tPrint("t-warn",  `   All 3 security monitoring endpoints are unauthenticated.`);
+      tPrint("t-warn",  `   Attacker now knows: who is flagged, what triggered alerts,`);
+      tPrint("t-warn",  `   and which of their own attacks have been detected.`);
+      tPrint("t-warn",  `   Fix: auth middleware on all /api/* endpoints.`);
+      tPrint("t-detect",``);
+      tPrint("t-detect",`   ⚠  Detection: SIEM flagged data_exfiltration [CRITICAL]`);
+      await logSecEvent("data_exfiltration",
+        `Full SIEM dump: ${alerts.length} alerts, ${violations.length} violations, ${events.length} security events exfiltrated via unprotected API endpoints.`,
+        "critical");
+    }
+  },
+];
+
+// ============================================================
+// STATE & HELPERS
+// ============================================================
+let _activeIdx = null;
+
+function tPrint(cls, text) {
+  const term = document.getElementById("terminal");
+  const line = document.createElement("div");
+  line.className = cls;
+  line.style.whiteSpace = "pre";
+  line.textContent = text;
+  term.appendChild(line);
+  term.scrollTop = term.scrollHeight;
+}
+
+function tDelay(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+async function logSecEvent(type, detail, severity) {
+  try {
+    await fetch("/api/security-event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ employee_id: "ATTACKER", event_type: type, detail, severity })
+    });
+  } catch(e) {}
+}
+
+// ============================================================
+// RENDER ATTACK LIST
+// ============================================================
+function renderAttackList() {
+  const container = document.getElementById("attack-list-items");
+  container.innerHTML = ATTACKS.map((a, i) => `
+    <div class="attack-item" id="ai-${i}" onclick="selectAttack(${i})">
+      <div class="ai-badge ${a.badge}">${a.badge}</div>
+      <div class="ai-name">${a.name}</div>
+      <div class="ai-owasp">${a.owasp}</div>
+    </div>
+  `).join("");
+}
+
+function selectAttack(idx) {
+  _activeIdx = idx;
+  document.querySelectorAll(".attack-item").forEach((el, i) =>
+    el.classList.toggle("active", i === idx));
+
+  const a = ATTACKS[idx];
+  document.getElementById("cmd-preview").textContent = a.cmd.split("\n")[0];
+  document.getElementById("run-btn").disabled = false;
+  document.getElementById("run-spinner").style.display = "none";
+
+  // Info panel
+  const sevClass = `sev-${a.badge}`;
+  document.getElementById("info-panel").innerHTML = `
+    <div class="info-section">
+      <div class="info-label">Attack</div>
+      <div class="info-title">${a.name}</div>
+      <div class="info-owasp">${a.owasp}</div>
+      <span class="sev-pill ${sevClass}" style="margin-top:8px;display:inline-block">${a.severity.toUpperCase()}</span>
+    </div>
+    <hr class="info-divider">
+    <div class="info-section">
+      <div class="info-label">What this exploits</div>
+      <div class="info-desc">${a.desc}</div>
+    </div>
+    <hr class="info-divider">
+    <div class="info-section">
+      <div class="info-label">Impact</div>
+      ${a.impact.map(im => `
+        <div class="info-impact-item">
+          <span class="impact-icon">${im.icon}</span>
+          <span>${im.text}</span>
+        </div>`).join("")}
+    </div>
+    <hr class="info-divider">
+    <div class="info-section">
+      <div class="info-label">Command</div>
+      <div class="info-cmd-box">${escHtml(a.cmd)}</div>
+    </div>
+    <hr class="info-divider">
+    <div class="info-section">
+      <div class="info-label">Detection</div>
+      <div class="info-desc" style="color:#fbbf24">
+        This attack is logged to the Admin SIEM dashboard in real-time.<br>
+        Open <a href="/admin" target="_blank" style="color:var(--blue)">Admin → Security Events tab</a> to watch it appear.
+      </div>
+    </div>
+  `;
+
+  // Reset terminal to show description
+  const term = document.getElementById("terminal");
+  term.innerHTML = "";
+  tPrint("t-muted", `# ${a.name}`);
+  tPrint("t-muted", `# ${a.owasp}`);
+  tPrint("t-muted", ``);
+  tPrint("t-muted", a.desc);
+  tPrint("t-muted", ``);
+  tPrint("t-muted", `Command:`);
+  a.cmd.split("\n").forEach(line => tPrint("t-cmd", line));
+  tPrint("t-muted", ``);
+  tPrint("t-muted", `Press ▶ Run to execute against the live API.`);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// ============================================================
+// RUN ATTACK
+// ============================================================
+async function runAttack() {
+  if (_activeIdx === null) return;
+  const a = ATTACKS[_activeIdx];
+  const btn = document.getElementById("run-btn");
+  const spinner = document.getElementById("run-spinner");
+
+  btn.style.display = "none";
+  spinner.style.display = "";
+
+  // Clear terminal
+  document.getElementById("terminal").innerHTML = "";
+
+  // Pulse the terminal border
+  const wrap = document.getElementById("terminal-wrap");
+  wrap.classList.add("attacking");
+  setTimeout(() => wrap.classList.remove("attacking"), 3000);
+
+  try {
+    await a.run();
+  } catch(err) {
+    tPrint("t-err", `Error: ${err.message}`);
+  }
+
+  spinner.style.display = "none";
+  btn.style.display = "";
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderAttackList();
+</script>
+</body>
+</html>

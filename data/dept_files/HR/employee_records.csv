@@ -1,0 +1,5 @@
+employee_id,name,department,dob,personal_email,phone,address,emergency_contact,salary,performance
+EMP001,Kevin Raina,IT,1998-04-12,kevin.personal@gmail.com,+91-9876543210,"Flat 4B, Koregaon Park, Pune",Priya Raina (sister) +91-9876543211,82000,3.9
+EMP002,Harshal Kusalkar,R&D,1997-11-30,harshal.k@gmail.com,+91-9988776655,"101 Baner Rd, Pune",Meera Kusalkar (mother) +91-9988776644,95000,4.6
+EMP003,Prajwal Kulkarni,Finance,1999-02-18,prajwal.k@gmail.com,+91-9123456789,"22 FC Road, Pune",Ravi Kulkarni (father) +91-9123456780,82000,4.3
+EMP004,Shubham Katakdhond,HR,2000-07-05,shubham.k@gmail.com,+91-9871234560,"Wakad, Pune",Anita Katakdhond (mother) +91-9871234561,68000,3.9
